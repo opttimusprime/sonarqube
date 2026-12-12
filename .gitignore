@@ -1,15 +1,27 @@
-# Terraform
+# Terraform working directory
 .terraform/
+
+# Terraform state files
 *.tfstate
 *.tfstate.*
+
+# Terraform variable files
 *.tfvars
+*.tfvars.json
+!*.example.tfvars
 !.example.tfvars
 
-# Terraform plans
+# Terraform plan files
 *.plan
+*.tfplan
+*_plan
+*-plan
+*_destroy_plan
+*-destroy-plan
 
 # Crash logs
 crash.log
+crash.*.log
 
 # Override files
 override.tf
@@ -17,5 +29,14 @@ override.tf.json
 *_override.tf
 *_override.tf.json
 
-# Terraform lock file
-.terraform.lock.hcl
+# Terraform CLI configuration
+.terraformrc
+terraform.rc
+
+# Environment and secret files
+.env
+.env.*
+!.env.example
+
+# Terraform lock file must be committed
+!.terraform.lock.hcl
