@@ -1,12 +1,30 @@
-data "terraform_remote_state" "vpc" {
+
+# ---------------------------------------------
+# Existing RoboShop VPC Remote State
+# ---------------------------------------------
+
+data "terraform_remote_state" "roboshop_vpc" {
   backend = "s3"
 
   config = {
-    bucket = "roboshop-tf-state"
-    key    = "dev/bootstrap/vpc/terraform.tfstate"
+    bucket = "roboshop-tf-state-${var.aws_account_id}"
+    key    = "${var.project}/${var.environment}/bootstrap/vpc/terraform.tfstate"
     region = var.aws_region
   }
 }
+
+# ---------------------------------------------
+# Route 53 Public Hosted Zone
+# ---------------------------------------------
+
+data "aws_route53_zone" "optimusprime" {
+  name         = var.domain_name
+  private_zone = false
+}
+
+# ---------------------------------------------
+# Amazon Linux 2023 AMI
+# ---------------------------------------------
 
 data "aws_ami" "amazon_linux_2023" {
   most_recent = true
@@ -18,7 +36,17 @@ data "aws_ami" "amazon_linux_2023" {
   }
 }
 
-data "aws_route53_zone" "main" {
-  name         = var.domain_name
-  private_zone = false
+# ---------------------------------------------
+# Current AWS Account Identity
+# ---------------------------------------------
+
+data "aws_caller_identity" "current" {}
+
+# ---------------------------------------------
+# Existing Jenkins Security Group
+# ---------------------------------------------
+
+data "aws_security_group" "jenkins_controller" {
+  name   = "${var.project}-${var.environment}-jenkins-controller-sg"
+  vpc_id = data.terraform_remote_state.roboshop_vpc.outputs.vpc_id
 }
