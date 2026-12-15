@@ -16,6 +16,14 @@ echo "Started at: $(date)"
 echo "============================================="
 
 # ---------------------------------------------
+# Pinned Docker Images
+# ---------------------------------------------
+
+SONARQUBE_IMAGE="sonarqube@sha256:94ee8e7807f7eabc591eb00000a71d6d4e13327e631a3af0cd9b8abe2d3d6be6"
+
+POSTGRES_IMAGE="postgres@sha256:868b5ee219026c0f34c99d696d4494ccb3705cf1a18bed1e0b9de64d9c011ccd"
+
+# ---------------------------------------------
 # Install Required Packages
 # ---------------------------------------------
 
@@ -42,6 +50,18 @@ fs.file-max=131072
 EOF
 
 sysctl --system
+
+# ---------------------------------------------
+# Pull Pinned Docker Images
+# ---------------------------------------------
+
+echo "Pulling pinned PostgreSQL image"
+
+docker pull "${POSTGRES_IMAGE}"
+
+echo "Pulling pinned SonarQube image"
+
+docker pull "${SONARQUBE_IMAGE}"
 
 # ---------------------------------------------
 # Create Docker Network
@@ -78,7 +98,7 @@ else
         -e POSTGRES_PASSWORD=sonarpassword \
         -e POSTGRES_DB=sonarqube \
         -v sonarqube_postgres_data:/var/lib/postgresql/data \
-        postgres:15
+        "${POSTGRES_IMAGE}"
 
 fi
 
@@ -136,7 +156,7 @@ else
         -v sonarqube_data:/opt/sonarqube/data \
         -v sonarqube_logs:/opt/sonarqube/logs \
         -v sonarqube_extensions:/opt/sonarqube/extensions \
-        sonarqube:community
+        "${SONARQUBE_IMAGE}"
 
 fi
 
@@ -171,6 +191,35 @@ if [[ "${SONARQUBE_READY}" != "true" ]]; then
 fi
 
 # ---------------------------------------------
+# Verify Running Container Images
+# ---------------------------------------------
+
+echo "Verifying running container images"
+
+for container in sonarqube sonarqube-postgres; do
+
+    if [[ "${container}" == "sonarqube" ]]; then
+        EXPECTED_IMAGE="${SONARQUBE_IMAGE}"
+    else
+        EXPECTED_IMAGE="${POSTGRES_IMAGE}"
+    fi
+
+    EXPECTED_ID="$(docker image inspect \
+        --format '{{.Id}}' "${EXPECTED_IMAGE}")"
+
+    ACTUAL_ID="$(docker inspect \
+        --format '{{.Image}}' "${container}")"
+
+    if [[ "${EXPECTED_ID}" != "${ACTUAL_ID}" ]]; then
+        echo "ERROR: Image mismatch for ${container}"
+        exit 1
+    fi
+
+    echo "Image verification passed: ${container}"
+
+done
+
+# ---------------------------------------------
 # Installation Summary
 # ---------------------------------------------
 
@@ -178,6 +227,8 @@ docker ps
 
 echo "============================================="
 echo "SonarQube installation completed successfully"
+echo "SonarQube image: ${SONARQUBE_IMAGE}"
+echo "PostgreSQL image: ${POSTGRES_IMAGE}"
 echo "Application port: 9000"
 echo "Database port: 5432 (Docker network only)"
 echo "Completed at: $(date)"
