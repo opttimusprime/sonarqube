@@ -50,3 +50,12 @@ data "aws_security_group" "jenkins_controller" {
   name   = "${var.project}-${var.environment}-jenkins-controller-sg"
   vpc_id = data.terraform_remote_state.roboshop_vpc.outputs.vpc_id
 }
+
+# ---------------------------------------------
+# Existing Kubernetes Workstation Security Group
+# ---------------------------------------------
+
+data "aws_security_group" "k8s_workstation" {
+  name   = "${var.project}-${var.environment}-k8s-workstation-sg"
+  vpc_id = data.terraform_remote_state.roboshop_vpc.outputs.vpc_id
+}

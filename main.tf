@@ -44,6 +44,18 @@ resource "aws_security_group" "sonarqube" {
     ]
   }
 
+  # SonarQube access from Kubernetes workstation
+  ingress {
+    description = "SonarQube access from K8s workstation"
+    from_port   = 9000
+    to_port     = 9000
+    protocol    = "tcp"
+
+    security_groups = [
+      data.aws_security_group.k8s_workstation.id
+    ]
+  }
+
   # Allow outbound traffic
   egress {
     description = "Allow outbound traffic"
